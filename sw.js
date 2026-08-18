@@ -1,5 +1,5 @@
 // Prompter service worker — uygulama kabuğunu önbelleğe alır, çevrimdışı da açılır.
-const CACHE = 'prompter-v1';
+const CACHE = 'prompter-v2';
 const SHELL = ['.', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

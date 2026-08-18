@@ -10,6 +10,12 @@
 // ---------------------------------------------------------------- yardımcılar
 const $ = (id) => document.getElementById(id);
 
+// Beklenmeyen hatalar sessizce kaybolmasın, ekranda görünsün
+window.addEventListener('error', (e) => toast('Hata: ' + (e.message || 'bilinmeyen hata'), 6000));
+window.addEventListener('unhandledrejection', (e) => {
+  toast('Hata: ' + (e.reason && e.reason.message ? e.reason.message : e.reason || 'bilinmeyen hata'), 6000);
+});
+
 function toast(msg, ms = 3000) {
   const el = $('toast');
   el.textContent = msg;
@@ -74,13 +80,31 @@ function wordsMatch(a, b) {
 // ------------------------------------------------------------- metin deposu
 const SCRIPTS_KEY = 'prompter_scripts_v1';
 
+// Tarayıcı localStorage'ı engelliyorsa (çerez/site verisi engeli) uygulama
+// çalışmaya devam etsin diye oturum içi hafıza yedeği kullanılır.
+let memScripts = null;
+let storageWarned = false;
+
+function warnStorageBlocked() {
+  if (storageWarned) return;
+  storageWarned = true;
+  toast('Tarayıcınız site verilerini engellediği için metinler kalıcı kaydedilemiyor — yalnızca bu oturumda hafızada tutulacak. Chrome > Ayarlar > Gizlilik > Üçüncü taraf çerezler / Site verileri bölümünden bu siteye izin verin.', 8000);
+}
+
 function loadScripts() {
+  if (memScripts) return memScripts;
   try { return JSON.parse(localStorage.getItem(SCRIPTS_KEY)) || []; }
   catch { return []; }
 }
 
 function saveScripts(list) {
-  localStorage.setItem(SCRIPTS_KEY, JSON.stringify(list));
+  try {
+    localStorage.setItem(SCRIPTS_KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    memScripts = list;
+    return false;
+  }
 }
 
 // ------------------------------------------------------- video kayıt deposu
@@ -290,8 +314,9 @@ function saveEditor(silent) {
   s.title = title || text.trim().split(/\s+/).slice(0, 5).join(' ');
   s.text = text;
   s.updatedAt = Date.now();
-  saveScripts(list);
-  if (!silent) toast('Metin arşive kaydedildi ✓');
+  const persisted = saveScripts(list);
+  if (!persisted) warnStorageBlocked();
+  else if (!silent) toast('Metin arşive kaydedildi ✓');
   return s;
 }
 
